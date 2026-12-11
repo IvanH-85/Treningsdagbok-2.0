@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151c12">
+<title>GainTrain Quest Mode – aktiver spiller</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#27331e 0,#11170f 48%,#090d08 100%);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#eef6df;display:grid;place-items:center;padding:18px}.box{width:min(520px,100%);background:#151d13;border:1px solid #5b6c4c;border-radius:14px;padding:22px;box-shadow:0 18px 60px #0009,inset 0 0 30px #a8d96d0a}.kicker{font-size:11px;font-weight:900;letter-spacing:.2em;color:#acd970}.name{font-size:38px;font-weight:1000;letter-spacing:.06em;margin:7px 0 2px}.sub{font-size:13px;color:#aebd9e;line-height:1.45;margin-bottom:18px}.invite{padding:10px;border:1px solid #725d35;background:#241f16;border-radius:8px;color:#ead79a;font-size:12px;margin-bottom:16px}label{display:block;font-size:12px;font-weight:800;margin:12px 0 5px}input{width:100%;padding:12px;border:1px solid #596a4c;border-radius:8px;background:#0c110b;color:#fff;font-size:16px}.actions{display:grid;gap:8px;margin-top:16px}button{border:1px solid #b0cf7c;border-radius:8px;padding:12px;font-weight:1000;background:#7f9f4e;color:#0b1009;font-size:14px}button.secondary{background:#283124;color:#dce9cf;border-color:#5c6b53}.msg{font-size:12px;line-height:1.45;margin-top:13px;color:#bdd0ae}.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="kicker">GAINTRAIN · QUEST MODE</div>
+  <div id="playerName" class="name">PLAYER</div>
+  <div class="sub">Aktiver din private spillerprofil. Treningsdataene dine blir kun tilgjengelige for deg og Ivan. Rival-siden viser bare samlet progresjon mellom brødrene.</div>
+  <div class="invite">☢️ Privat invitasjon · denne lenken kan bare aktivere én spiller.</div>
+  <label>E-post</label><input id="email" type="email" autocomplete="email" placeholder="din e-post">
+  <label>Passord</label><input id="password" type="password" autocomplete="new-password" minlength="6" placeholder="minst 6 tegn">
+  <div class="actions">
+    <button id="createBtn">OPPRETT SPILLER</button>
+    <button id="loginBtn" class="secondary">JEG HAR ALLEREDE OPPRETTET BRUKER</button>
+  </div>
+  <div id="msg" class="msg"></div>
+</div>
+<script>
+const SUPABASE_URL='https://pzplzibottygdcvrzarn.supabase.co';
+const SUPABASE_KEY='sb_publishable_ioP6vvml-6iqMk4TB5LLGQ_vL0FlfKE';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const params=new URLSearchParams(location.search),player=params.get('player'),token=params.get('token');
+const msg=t=>document.getElementById('msg').textContent=t||'';
+const valid=['Nicolai','Even'].includes(player)&&token;
+document.getElementById('playerName').textContent=valid?player.toUpperCase():'UGYLDIG INVITASJON';
+if(!valid){document.getElementById('createBtn').disabled=true;document.getElementById('loginBtn').disabled=true;msg('Invitasjonslenken mangler eller er ugyldig.');}
+async function finishClaim(){
+  const {data:{session}}=await sb.auth.getSession(); if(!session)return false;
+  const own=await sb.from('quest_profiles').select('player_name').eq('user_id',session.user.id).maybeSingle();
+  if(own.data?.player_name){location.replace('index.html?quest=1');return true}
+  const r=await sb.rpc('claim_quest_invite',{invite_token:token});
+  if(r.error){msg(r.error.message);return false}
+  location.replace('index.html?quest=1');return true;
+}
+document.getElementById('createBtn').onclick=async()=>{
+  if(!valid)return;const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;
+  if(!email||password.length<6){msg('Skriv inn e-post og et passord på minst 6 tegn.');return}
+  msg('Oppretter spiller...');
+  const redirect=location.origin+location.pathname+'?player='+encodeURIComponent(player)+'&token='+encodeURIComponent(token);
+  const {data,error}=await sb.auth.signUp({email,password,options:{data:{name:player},emailRedirectTo:redirect}});
+  if(error){msg(error.message);return}
+  if(data.session){await finishClaim()}else msg('Sjekk e-posten og bekreft kontoen. Når du trykker på bekreftelseslenken, fullføres Quest-profilen automatisk.');
+};
+document.getElementById('loginBtn').onclick=async()=>{
+  if(!valid)return;const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;
+  if(!email||!password){msg('Skriv inn e-post og passord.');return}
+  msg('Logger inn...');
+  const {error}=await sb.auth.signInWithPassword({email,password});if(error){msg(error.message);return}await finishClaim();
+};
+(async()=>{if(valid)await finishClaim()})();
+</script>
+</body></html>
