@@ -45,8 +45,8 @@ document.getElementById('createBtn').onclick=async()=>{
   if(!valid)return;const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;
   if(!email||password.length<6){msg('Skriv inn e-post og et passord på minst 6 tegn.');return}
   msg('Oppretter spiller...');
-  const redirect=location.origin+location.pathname+'?player='+encodeURIComponent(player)+'&token='+encodeURIComponent(token);
-  const {data,error}=await sb.auth.signUp({email,password,options:{data:{name:player},emailRedirectTo:redirect}});
+  const redirect=location.origin+'/Treningsdagbok-2.0/';
+  const {data,error}=await sb.auth.signUp({email,password,options:{data:{name:player,quest_invite_token:token},emailRedirectTo:redirect}});
   if(error){msg(error.message);return}
   if(data.session){await finishClaim()}else msg('Sjekk e-posten og bekreft kontoen. Når du trykker på bekreftelseslenken, fullføres Quest-profilen automatisk.');
 };
