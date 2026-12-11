@@ -35,7 +35,7 @@
       catch(e) { console.error('Kunne ikke laste Action Mode v2',e); }
       try { await loadScript('circle-time-standard.js?v=20260924d'); }
       catch(e) { console.error('Kunne ikke laste fast sirkeløkt',e); }
-      try { await loadScript('son-preview.js?v=20261211a'); }
+      try { await loadScript('son-preview.js?v=20261211b'); }
       catch(e) { console.error('Kunne ikke laste sønn-forhåndsvisning',e); }
     }
   })();
