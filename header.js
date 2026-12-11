@@ -37,6 +37,8 @@
       catch(e) { console.error('Kunne ikke laste fast sirkeløkt',e); }
       try { await loadScript('son-preview.js?v=20261211d'); }
       catch(e) { console.error('Kunne ikke laste sønn-forhåndsvisning',e); }
+      try { await loadScript('quest-live.js?v=20261211a'); }
+      catch(e) { console.error('Kunne ikke laste live Quest Mode',e); }
     }
   })();
 })();
