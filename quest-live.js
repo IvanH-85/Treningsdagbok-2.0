@@ -17,8 +17,20 @@
     ['ql-home','ql-lower','ql-upper','ql-circuit','ql-side','ql-vs','ql-trophies'].forEach(id=>{if(!q(id)){const s=document.createElement('section');s.id=id;s.className='hidden';app.appendChild(s)}});
   };
 
+  const ensureClaim=async()=>{
+    if(!currentUser)return;
+    const own=await sb.from('quest_profiles').select('player_name').eq('user_id',currentUser.id).maybeSingle();
+    if(own.data?.player_name)return;
+    const token=currentUser.user_metadata?.quest_invite_token;
+    if(!token)return;
+    const claim=await sb.rpc('claim_quest_invite',{invite_token:token});
+    if(claim.error)throw claim.error;
+    try{await sb.auth.updateUser({data:{quest_invite_token:null}})}catch(_){}
+    currentProfile={...(currentProfile||{}),name:claim.data,role:'athlete'};
+  };
   const load=async()=>{
     if(!currentUser)return;
+    await ensureClaim();
     const [p,w,r]=await Promise.all([
       sb.from('quest_profiles').select('*').eq('user_id',currentUser.id).single(),
       sb.from('quest_workouts').select('*').eq('user_id',currentUser.id).order('workout_date',{ascending:false}).order('created_at',{ascending:false}),
